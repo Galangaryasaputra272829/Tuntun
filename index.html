@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AksesPeta - Suara Inklusif</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #003366;
+            --accent-yellow: #FFCC00;
+            --bg-light: #F4F4F4;
+            --text-dark: #1A1A1A;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            color: var(--text-dark);
+            background: var(--bg-light);
+        }
+
+        header {
+            background: var(--primary-blue);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-bottom: 5px solid var(--accent-yellow);
+        }
+
+        #map { flex-grow: 1; width: 100%; z-index: 1; }
+
+        .control-panel {
+            background: white;
+            padding: 20px;
+            border-top: 3px solid var(--primary-blue);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        input, textarea, button {
+            font-size: 1.1rem;
+            padding: 12px;
+            border: 2px solid var(--primary-blue);
+            border-radius: 8px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: var(--accent-yellow);
+            font-weight: bold;
+            cursor: pointer;
+            color: black;
+            box-shadow: 0 4px 0 #b89600;
+        }
+
+        button:active { transform: translateY(2px); box-shadow: 0 2px 0 #b89600; }
+
+        .voice-btn {
+            background: #27ae60;
+            color: white;
+            margin-top: 10px;
+            border-color: #1e8449;
+        }
+
+        @media (max-width: 600px) {
+            .control-panel { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>AksesPeta ♿ 🔊</h1>
+    <p>Navigasi Interaktif dengan Bantuan Suara</p>
+</header>
+
+<main id="map" role="application" aria-label="Peta Interaktif"></main>
+
+<section class="control-panel">
+    <div>
+        <label for="namaTempat"><strong>Nama Lokasi:</strong></label>
+        <input type="text" id="namaTempat" placeholder="Masukkan nama tempat">
+        
+        <label for="infoAkses" style="display:block; margin-top:10px;"><strong>Info Aksesibilitas:</strong></label>
+        <textarea id="infoAkses" rows="2" placeholder="Contoh: Ada ramp dan toilet disabilitas"></textarea>
+    </div>
+    
+    <div style="display: flex; flex-direction: column; justify-content: center;">
+        <button onclick="tambahLokasi()">📍 Laporkan & Simpan</button>
+        <button class="voice-btn" onclick="bicara('Selamat datang di Akses Peta. Gunakan formulir untuk menambah lokasi.')">🔊 Tes Suara Panduan</button>
+    </div>
+</section>
+
+<script>
+    // 1. Inisialisasi Suara (Text-to-Speech)
+    function bicara(teks) {
+        // Batalkan suara yang sedang berjalan jika ada
+        window.speechSynthesis.cancel();
+        
+        const pesan = new SpeechSynthesisUtterance(teks);
+        pesan.lang = 'id-ID'; // Menggunakan Bahasa Indonesia
+        pesan.rate = 0.9;     // Kecepatan bicara sedikit pelan agar jelas
+        window.speechSynthesis.speak(pesan);
+    }
+
+    // 2. Inisialisasi Peta
+    const map = L.map('map').setView([-6.2088, 106.8456], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // 3. Lokasi Default
+    const dataAwal = [
+        { nama: "Stasiun Sudirman", lat: -6.2023, lng: 106.8236, info: "Tersedia lift aksesibel dan ubin pemandu." }
+    ];
+
+    dataAwal.forEach(loc => {
+        const marker = L.marker([loc.lat, loc.lng]).addTo(map);
+        marker.bindPopup(`<b>${loc.nama}</b><br>${loc.info}`);
+        
+        // Bicara saat marker diklik
+        marker.on('click', () => {
+            bicara(`Lokasi: ${loc.nama}. Keterangan: ${loc.info}`);
+        });
+    });
+
+    // 4. Fungsi Tambah Lokasi
+    function tambahLokasi() {
+        const nama = document.getElementById('namaTempat').value;
+        const info = document.getElementById('infoAkses').value;
+        const pos = map.getCenter();
+
+        if (!nama || !info) {
+            bicara("Maaf, tolong isi nama dan keterangan tempatnya.");
+            alert("Isi data dulu ya!");
+            return;
+        }
+
+        const m = L.marker([pos.lat, pos.lng]).addTo(map);
+        m.bindPopup(`<b>${nama}</b><br>${info}`).openPopup();
+
+        const pesanSukses = `Berhasil menyimpan lokasi ${nama}. Terima kasih atas laporannya.`;
+        bicara(pesanSukses);
+        
+        document.getElementById('namaTempat').value = "";
+        document.getElementById('infoAkses').value = "";
+    }
+
+    // Sambutan saat web dibuka
+    window.onload = () => {
+        setTimeout(() => {
+            bicara("Aplikasi Akses Peta siap digunakan.");
+        }, 1000);
+    };
+</script>
+
+</body>
+</html>
